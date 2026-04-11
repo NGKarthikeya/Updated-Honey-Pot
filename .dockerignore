@@ -1,0 +1,32 @@
+# Git and local editor state
+.git
+.gitignore
+.vscode/
+
+# Python virtual environments and caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+
+# Secrets and local env files
+.env
+.env.*
+!.env.example
+
+# OS artifacts
+.DS_Store
+Thumbs.db
+
+# Local build/test outputs and logs
+*.log
+inference_sanity.log
+_task_probe.txt
+_task_probe_cmd.txt
+_terminal_probe.txt
+
+# Node artifacts (extension tooling)
+node_modules/
+npm-debug.log*

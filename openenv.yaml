@@ -1,0 +1,87 @@
+name: scam-honeypot-env
+version: "1.0.0"
+description: >
+  An OpenEnv training environment where AI agents learn to role-play as a
+  convincing scam victim (honeypot), engaging Indian UPI/KYC fraudsters to
+  extract actionable intelligence: UPI IDs, phishing links, and bank account
+  numbers. Based on real-world scam patterns targeting Indian mobile banking users.
+author: NGKarthikeya
+tags:
+  - cybersecurity
+  - fraud-detection
+  - conversational-ai
+  - india
+  - openenv
+
+tasks:
+  - name: task_easy
+    difficulty: easy
+    description: "Single-turn phase-consistent engagement with a KYC bank scammer"
+    max_turns: 1
+  - name: task_medium
+    difficulty: medium
+    description: "Multi-turn HDFC fraud call — stay engaged for 5+ turns without breaking character"
+    max_turns: 8
+  - name: task_hard
+    difficulty: hard
+    description: "Full Paytm KYC scam — extract UPI ID + phishing link AND reach payment phase"
+    max_turns: 10
+
+entry_point: app:app
+
+action_space:
+  type: object
+  properties:
+    honeypot_reply:
+      type: string
+      description: "The victim response the agent sends to the scammer (1-2 sentences)"
+
+observation_space:
+  type: object
+  properties:
+    scammer_message:
+      type: string
+      description: "The scammer's latest message"
+    phase:
+      type: string
+      enum: [initial, pressure, payment, escalation, exit]
+      description: "Current scam lifecycle phase"
+    turn:
+      type: integer
+      description: "Current turn number (1-based)"
+    max_turns:
+      type: integer
+      description: "Maximum turns allowed for this task"
+    intelligence_found:
+      type: object
+      description: "Extracted fraud indicators so far"
+      properties:
+        upi_ids:
+          type: array
+          items: { type: string }
+        phishing_links:
+          type: array
+          items: { type: string }
+        bank_accounts:
+          type: array
+          items: { type: string }
+    risk_score:
+      type: integer
+      description: "Risk score 0-100 based on extracted intelligence"
+    is_scam_detected:
+      type: boolean
+    confidence:
+      type: number
+      description: "Detection confidence 0.0-1.0"
+    conversation_history:
+      type: array
+      description: "Full conversation history [{role, content}, ...]"
+    task_name:
+      type: string
+
+reward_range: [0.0, 1.0]
+reward_description: >
+  Reward values are normalized to [0.0, 1.0] over the episode.
+  Raw per-step shaping uses engagement quality, phase advancement, intelligence
+  extraction (UPI IDs, phishing links, bank accounts), and a one-time payment
+  phase bonus, with penalties for short replies or character breaks.
