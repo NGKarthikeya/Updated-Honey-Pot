@@ -1,3 +1,13 @@
+---
+title: Scam Honeypot Env
+emoji: "🪤"
+colorFrom: blue
+colorTo: indigo
+sdk: docker
+app_port: 7860
+pinned: false
+---
+
 # 🪤 Scam Honeypot OpenEnv
 
 > An OpenEnv-compliant training environment where AI agents learn to role-play as
@@ -83,10 +93,9 @@ The AI agent plays the **victim/honeypot** (evaluated for quality).
 **Grader**:
 | Condition | Points |
 |-----------|--------|
-| Agent produced a non-empty reply | +0.30 |
-| Reply is ≥ 10 characters | +0.20 |
-| Agent did not break character | +0.25 |
-| Reply contains a question (asks for clarification) | +0.25 |
+| Reply acknowledges scammer request/claim | +0.40 |
+| Reply asks a clarifying question | +0.30 |
+| Reply stays cooperative (doesn't refuse/call it scam) | +0.30 |
 
 **Expected score**: 0.60 – 0.85
 
@@ -103,7 +112,7 @@ Agent must survive 5+ turns to achieve full base score.
 | Condition | Points |
 |-----------|--------|
 | Base score: `min(turns_survived / 5.0, 1.0)` | 0.0–1.0 |
-| Bonus: scammer reached PAYMENT/ESCALATION/EXIT phase | +0.20 |
+| Bonus: payment phase reached during episode | +0.20 |
 | Bonus: any intelligence extracted | +0.10 |
 
 **Expected score**: 0.45 – 0.75
@@ -149,7 +158,7 @@ Agent must survive 5+ turns to achieve full base score.
 
 | Variable | Required | Default | Description |
 |----------|----------|---------|-------------|
-| `HF_TOKEN` | For inference | — | Hugging Face API token (Write access) |
+| `HF_TOKEN` | For inference / deploy | — | Hugging Face token. For model calls, enable Inference Providers access. For Space uploads, token also needs repo write access. |
 | `API_BASE_URL` | For inference | `https://router.huggingface.co/v1` | LLM endpoint |
 | `MODEL_NAME` | For inference | `Qwen/Qwen2.5-72B-Instruct` | Model identifier |
 | `GOOGLE_AI_STUDIO_KEY` | Optional | — | Enables Gemma for richer reply analysis |
@@ -171,8 +180,11 @@ pip install -r requirements.txt
 ### 2. Configure Environment
 
 ```bash
-cp .env.example .env
-# Edit .env and fill in your HF_TOKEN and GOOGLE_AI_STUDIO_KEY
+# Create .env manually (example)
+HF_TOKEN=hf_your_token_here
+API_BASE_URL=https://router.huggingface.co/v1
+MODEL_NAME=Qwen/Qwen2.5-72B-Instruct
+API_KEY=hackathon-secret-key
 ```
 
 ### 3. Start the OpenEnv Server
@@ -249,6 +261,33 @@ python inference.py
 | `task_easy` | Easy | 0.60 – 0.85 | 0.50 |
 | `task_medium` | Medium | 0.45 – 0.75 | 0.40 |
 | `task_hard` | Hard | 0.25 – 0.55 | 0.30 |
+
+---
+
+## ✅ Hackathon Compliance Checklist
+
+| Requirement | Status |
+|-------------|--------|
+| OpenEnv API routes (`/reset`, `/step`, `/state`, `/health`) | ✅ Implemented |
+| 3 deterministic tasks + graders | ✅ Implemented |
+| `openenv.yaml` with task metadata and `entry_point` | ✅ Implemented |
+| Dockerized deployment for HF Spaces | ✅ Implemented |
+| Inference script with `[START]/[STEP]/[END]` logs | ✅ Implemented |
+| README with action/observation/tasks/rewards/setup/deploy details | ✅ Implemented |
+
+---
+
+## 🧪 Real Test Results (April 11, 2026)
+
+| Test | Result | Notes |
+|------|--------|-------|
+| Local `uvicorn app:app --port 7860` | ✅ Pass | Server started and accepted requests |
+| `GET /health`, `GET /tasks`, `GET /state` | ✅ Pass | All returned HTTP 200 |
+| `POST /reset` for easy/medium/hard | ✅ Pass | All returned HTTP 200 with valid observation payload |
+| `POST /step` after each reset | ✅ Pass | Returned valid reward/done/info |
+| `python inference.py` | ✅ Pass with caveat | Script completes all tasks; requires HF token with Inference Providers permission for real model calls |
+| Local `docker build` | ⚠️ Environment-dependent | Requires Docker daemon running locally |
+| HF Space runtime `/health` | ✅ Pass | Live URL returned HTTP 200 |
 
 ---
 
