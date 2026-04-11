@@ -37,8 +37,10 @@ GraderFn = Callable[[Dict[str, Any], List[Dict[str, Any]]], float]
 # ─────────────────────────────────────────────────────────────────
 
 def _resolve_hf_token() -> str:
-    # Accept common HF token env names and normalize accidental quoting/whitespace.
+    # Accept common API token env names and normalize accidental quoting/whitespace.
+    # OPENAI_API_KEY support is included for OpenEnv baseline script compatibility.
     candidates = [
+        os.getenv("OPENAI_API_KEY"),
         os.getenv("HF_TOKEN"),
         os.getenv("HF_API_TOKEN"),
         os.getenv("HUGGINGFACEHUB_API_TOKEN"),

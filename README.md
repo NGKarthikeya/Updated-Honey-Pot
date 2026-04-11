@@ -6,6 +6,10 @@ colorTo: indigo
 sdk: docker
 app_port: 7860
 pinned: false
+tags:
+  - openenv
+  - cybersecurity
+  - conversational-ai
 ---
 
 # 🪤 Scam Honeypot OpenEnv
