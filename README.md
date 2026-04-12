@@ -234,6 +234,21 @@ curl -X POST http://localhost:7860/reset -H "Content-Type: application/json" -d 
 
 ---
 
+## ☁️ Render Deployment (Free Tier)
+
+1. Create a new **Web Service** in Render from your GitHub repo.
+2. Choose **Docker** runtime.
+3. Set environment variables in Render:
+  - `HF_TOKEN`
+  - `API_BASE_URL=https://router.huggingface.co/v1`
+  - `MODEL_NAME=Qwen/Qwen2.5-72B-Instruct`
+  - Optional: `GOOGLE_AI_STUDIO_KEY`, `API_KEY`
+4. Set health check path to `/health`.
+
+The container auto-binds to Render's `PORT` variable (fallback `7860` for local use).
+
+---
+
 ## 🤖 Baseline Inference
 
 ```bash

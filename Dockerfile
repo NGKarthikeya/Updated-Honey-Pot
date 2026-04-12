@@ -26,6 +26,7 @@ HEALTHCHECK --interval=30s --timeout=10s --start-period=10s --retries=3 \
 # Environment defaults (can be overridden at runtime)
 ENV LOG_LEVEL=INFO
 ENV PYTHONUNBUFFERED=1
+ENV PORT=7860
 
 # Start the OpenEnv HTTP API (NOT main.py — that is the legacy API)
-CMD ["uvicorn", "app:app", "--host", "0.0.0.0", "--port", "7860", "--workers", "1"]
+CMD ["sh", "-c", "uvicorn app:app --host 0.0.0.0 --port ${PORT:-7860} --workers 1"]
