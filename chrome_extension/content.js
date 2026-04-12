@@ -5,7 +5,10 @@ console.log("🛡️ Scam Shield content script loaded");
 const CONFIG = {
   autoAnalyze: true,
   debounceMs: 1000,
-  maxEmailLength: 5000
+  maxEmailLength: 5000,
+  minAnalyzeIntervalMs: 6000,
+  dedupeWindowMs: 45000,
+  rateLimitBackoffMs: 30000
 };
 
 let debounceTimer = null;
@@ -14,6 +17,19 @@ let lastEmailData = null;
 let lastBannerState = { type: 'pending', message: 'Analyzing email…' };
 let observer = null;
 let observerTarget = null;
+let isAnalyzing = false;
+let lastAnalyzedSignature = '';
+let lastAnalyzeAt = 0;
+let backoffUntil = 0;
+
+function getEmailSignature(emailData) {
+  if (!emailData) return '';
+  return [
+    emailData.from_email || '',
+    emailData.subject || '',
+    (emailData.message_text || '').slice(0, 500)
+  ].join('|');
+}
 
 /**
  * Extract email data from Gmail DOM
@@ -74,6 +90,18 @@ function extractEmailData() {
  * Send email for analysis
  */
 async function analyzeCurrentEmail() {
+  const now = Date.now();
+
+  if (now < backoffUntil) {
+    const secondsLeft = Math.ceil((backoffUntil - now) / 1000);
+    showError(`Rate limited by API. Retrying in ${secondsLeft}s.`);
+    return;
+  }
+
+  if (isAnalyzing) {
+    return;
+  }
+
   const emailData = extractEmailData();
   
   console.log("📧 Email data extracted:", emailData);
@@ -83,6 +111,18 @@ async function analyzeCurrentEmail() {
     showPendingBanner("Open an email to analyze");
     return;
   }
+
+  const signature = getEmailSignature(emailData);
+  const isDuplicate = signature && signature === lastAnalyzedSignature;
+  if (isDuplicate && (now - lastAnalyzeAt) < CONFIG.dedupeWindowMs) {
+    return;
+  }
+
+  if ((now - lastAnalyzeAt) < CONFIG.minAnalyzeIntervalMs) {
+    return;
+  }
+
+  isAnalyzing = true;
 
   showPendingBanner("Analyzing email…");
   
@@ -96,12 +136,18 @@ async function analyzeCurrentEmail() {
       data: emailData
     },
     (response) => {
+      isAnalyzing = false;
       console.log("📨 Response from background:", response);
       if (response.success) {
         console.log("✅ Analysis successful:", response.data);
+        lastAnalyzeAt = Date.now();
+        lastAnalyzedSignature = signature;
         showAnalysisResult(response.data, emailData);
       } else {
         console.error("❌ Analysis failed:", response.error);
+        if ((response.error || '').includes('429')) {
+          backoffUntil = Date.now() + CONFIG.rateLimitBackoffMs;
+        }
         showError(response.error);
       }
     }
@@ -509,7 +555,7 @@ function setupObservers() {
   attachObserver();
 
   // Retry attachment while Gmail hydrates
-  setInterval(attachObserver, 2000);
+  setInterval(attachObserver, 10000);
 }
 
 function attachObserver() {
@@ -523,8 +569,7 @@ function attachObserver() {
   if (observerTarget) observer.disconnect();
   observer.observe(target, {
     childList: true,
-    subtree: true,
-    characterData: true
+    subtree: true
   });
   observerTarget = target;
   console.log("✅ Gmail observer attached");
