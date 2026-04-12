@@ -1,5 +1,5 @@
 // Background Service Worker - Handles API calls and message routing
-const API_BASE = "https://web-production-b7ac.up.railway.app";
+const API_BASE = "http://127.0.0.1:8000";
 const API_KEY = "hackathon-secret-key";
 
 // Store API key securely in extension storage
