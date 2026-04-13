@@ -68,6 +68,7 @@ MAX_STEPS         = 12          # enough for longest task (task_hard = 10 turns)
 TEMPERATURE       = 0.7
 MAX_TOKENS        = 120
 SUCCESS_THRESHOLD = 0.3         # score >= 0.3 counts as success
+SCORE_EPS         = 1e-3        # evaluator requires score strictly inside (0, 1)
 
 TASKS_TO_RUN = ["task_easy", "task_medium", "task_hard"]
 
@@ -130,6 +131,14 @@ def log_end(success: bool, steps: int, score: float, rewards: List[float]) -> No
         f"score={score:.3f} rewards={rewards_str}",
         flush=True,
     )
+
+
+def _to_open_unit_interval(score: float) -> float:
+    if score <= SCORE_EPS:
+        return SCORE_EPS
+    if score >= 1.0 - SCORE_EPS:
+        return 1.0 - SCORE_EPS
+    return score
 
 
 # ─────────────────────────────────────────────────────────────────
@@ -212,12 +221,12 @@ def run_task(client: OpenAI, env: HoneypotEnv, task_name: str) -> None:
         final_state: Dict[str, Any] = env.state()
         grader: GraderFn = GRADERS.get(task_name, GRADERS["task_medium"])
         score = float(grader(final_state, cast(List[Dict[str, Any]], final_state["history"])))
-        score = min(max(score, 0.0), 1.0)
+        score = _to_open_unit_interval(score)
         success = score >= SUCCESS_THRESHOLD
 
     except Exception as exc:
         print(f"[DEBUG] Task {task_name} raised exception: {exc}", flush=True)
-        score = 0.0
+        score = _to_open_unit_interval(0.0)
         success = False
 
     finally:

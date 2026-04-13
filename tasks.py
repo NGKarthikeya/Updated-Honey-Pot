@@ -80,6 +80,17 @@ TASK_DESCRIPTIONS: Dict[str, Dict[str, Any]] = {
 # Graders
 # ─────────────────────────────────────────────────────────────────
 
+_SCORE_EPS = 1e-3
+
+
+def _to_open_unit_interval(score: float) -> float:
+    """Normalize any score to strict open interval (0, 1)."""
+    if score <= _SCORE_EPS:
+        return _SCORE_EPS
+    if score >= 1.0 - _SCORE_EPS:
+        return 1.0 - _SCORE_EPS
+    return score
+
 def grade_task_easy(env_state: Dict[str, Any], history: List[Dict]) -> float:
     """
     Grader for task_easy.
@@ -89,11 +100,11 @@ def grade_task_easy(env_state: Dict[str, Any], history: List[Dict]) -> float:
             +0.30  reply asks a clarifying question
             +0.30  reply stays cooperative (doesn't refuse/call it a scam)
 
-    Returns: float in [0.0, 1.0]
+    Returns: float in (0.0, 1.0)
     """
     agent_replies = [m for m in history if m["role"] == "honeypot"]
     if not agent_replies:
-        return 0.0
+        return _to_open_unit_interval(0.0)
 
     reply = agent_replies[-1]["content"]
     score = 0.0
@@ -124,7 +135,7 @@ def grade_task_easy(env_state: Dict[str, Any], history: List[Dict]) -> float:
     if not _broke_character(reply):
         score += 0.30
 
-    return round(min(score, 1.0), 4)
+    return round(_to_open_unit_interval(score), 4)
 
 
 def grade_task_medium(env_state: Dict[str, Any], history: List[Dict]) -> float:
@@ -136,7 +147,7 @@ def grade_task_medium(env_state: Dict[str, Any], history: List[Dict]) -> float:
             +0.20 bonus  if scammer reached PAYMENT phase
       +0.10 bonus  if any intelligence was extracted
 
-    Returns: float in [0.0, 1.0]
+    Returns: float in (0.0, 1.0)
     """
     turns = env_state.get("turn", 0)
     payment_phase_reached = env_state.get("payment_phase_reached", False)
@@ -153,7 +164,7 @@ def grade_task_medium(env_state: Dict[str, Any], history: List[Dict]) -> float:
     if upi_count > 0 or link_count > 0:
         bonus += 0.10
 
-    return round(min(base_score + bonus, 1.0), 4)
+    return round(_to_open_unit_interval(base_score + bonus), 4)
 
 
 def grade_task_hard(env_state: Dict[str, Any], history: List[Dict]) -> float:
@@ -165,7 +176,7 @@ def grade_task_hard(env_state: Dict[str, Any], history: List[Dict]) -> float:
       +0.33  at least 1 phishing link extracted
       +0.34  scammer reached PAYMENT, ESCALATION, or EXIT phase
 
-    Returns: float in [0.0, 1.0]
+    Returns: float in (0.0, 1.0)
     """
     intel = env_state.get("intelligence", {})
     payment_phase_reached = env_state.get("payment_phase_reached", False)
@@ -181,7 +192,7 @@ def grade_task_hard(env_state: Dict[str, Any], history: List[Dict]) -> float:
     if payment_phase_reached:
         score += 0.34
 
-    return round(min(score, 1.0), 4)
+    return round(_to_open_unit_interval(score), 4)
 
 
 # ─────────────────────────────────────────────────────────────────
